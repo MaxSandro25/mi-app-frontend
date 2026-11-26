@@ -1,385 +1,249 @@
 import { useEffect, useState } from 'react';
 
 function App() {
-  const [estadoChakra, setEstadoChakra] = useState('Sincronizando con Konoha...');
-  const [conectado, setConectado] = useState(null);
-  const [misiones, setMisiones] = useState([
-    {
-      id: 1,
-      titulo: 'Desplegar Frontend en Vercel',
-      rango: 'Rango S',
-      aldea: 'Konoha',
-      completada: true,
-    },
-    {
-      id: 2,
-      titulo: 'Invocar Servidor Node en Render',
-      rango: 'Rango A',
-      aldea: 'Konoha',
-      completada: true,
-    },
-    {
-      id: 3,
-      titulo: 'Sellar Datos en MongoDB Atlas',
-      rango: 'Rango S',
-      aldea: 'Nube',
-      completada: true,
-    },
+  const [status, setStatus] = useState('INITIALIZING_LINK...');
+  const [isOnline, setIsOnline] = useState(null);
+  const [logs, setLogs] = useState([
+    { id: 1, code: 'SYS-01', text: 'Vercel Edge Network desplegado', active: true },
+    { id: 2, code: 'API-02', text: 'Render Node Server en línea', active: true },
+    { id: 3, code: 'DB-03', text: 'MongoDB Atlas Cluster0 vinculado', active: true },
   ]);
-  const [nuevaMision, setNuevaMision] = useState('');
-  const [rango, setRango] = useState('Rango B');
+  const [command, setCommand] = useState('');
 
   useEffect(() => {
     const apiUrl = import.meta.env.VITE_API_URL;
     fetch(`${apiUrl}/`)
       .then((res) => res.json())
       .then((data) => {
-        setEstadoChakra(data.mensaje);
-        setConectado(true);
+        setStatus(data.mensaje.toUpperCase());
+        setIsOnline(true);
       })
       .catch(() => {
-        setEstadoChakra('Chakra interrumpido (Render iniciando...)');
-        setConectado(false);
+        setStatus('CONNECTION_TIMEOUT // WAKING_SERVER');
+        setIsOnline(false);
       });
   }, []);
 
-  const agregarMision = (e) => {
+  const handleAddLog = (e) => {
     e.preventDefault();
-    if (!nuevaMision.trim()) return;
-    setMisiones([
-      {
-        id: Date.now(),
-        titulo: nuevaMision,
-        rango,
-        aldea: 'Konoha',
-        completada: false,
-      },
-      ...misiones,
+    if (!command.trim()) return;
+    const nextNum = String(logs.length + 1).padStart(2, '0');
+    setLogs([
+      { id: Date.now(), code: `CMD-${nextNum}`, text: command, active: false },
+      ...logs,
     ]);
-    setNuevaMision('');
+    setCommand('');
   };
 
-  const toggleMision = (id) => {
-    setMisiones(
-      misiones.map((m) => (m.id === id ? { ...m, completada: !m.completada } : m))
-    );
+  const toggleLog = (id) => {
+    setLogs(logs.map((item) => (item.id === id ? { ...item, active: !item.active } : item)));
   };
 
-  const eliminarMision = (id) => {
-    setMisiones(misiones.filter((m) => m.id !== id));
-  };
-
-  const badgeColor = (r) => {
-    if (r === 'Rango S') return '#ef4444';
-    if (r === 'Rango A') return '#f97316';
-    if (r === 'Rango B') return '#eab308';
-    return '#22c55e';
+  const deleteLog = (id) => {
+    setLogs(logs.filter((item) => item.id !== id));
   };
 
   return (
-    <div style={styles.page}>
-      {/* Bandana / Header Ninja */}
-      <header style={styles.navbar}>
-        <div style={styles.brand}>
-          <div style={styles.uzumakiIcon}>🍥</div>
-          <div>
-            <h1 style={styles.logoTitle}>KONOHA CLOUD</h1>
-            <span style={styles.logoSub}>SISTEMA NINJA FULL-STACK</span>
+    <div style={styles.wrapper}>
+      <div style={styles.gridOverlay}>
+        {/* Top Terminal Bar */}
+        <header style={styles.topBar}>
+          <div style={styles.dots}>
+            <span style={{ ...styles.dot, backgroundColor: '#ff5f56' }}></span>
+            <span style={{ ...styles.dot, backgroundColor: '#ffbd2e' }}></span>
+            <span style={{ ...styles.dot, backgroundColor: '#27c93f' }}></span>
+            <span style={styles.termTitle}>root@cloud-core:~#</span>
           </div>
-        </div>
-
-        <div
-          style={{
-            ...styles.chakraBadge,
-            borderColor: conectado ? '#f97316' : '#ef4444',
-            backgroundColor: conectado ? 'rgba(249, 115, 22, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-            color: conectado ? '#fb923c' : '#f87171',
-          }}
-        >
-          🔥 {estadoChakra}
-        </div>
-      </header>
-
-      {/* Contenedor Principal */}
-      <main style={styles.container}>
-        {/* Banner Hero */}
-        <section style={styles.hero}>
-          <span style={styles.clanTag}>CLAN UZUMAKI • MODO SABIO EN LA NUBE</span>
-          <h2 style={styles.heroHeading}>Tablón de Misiones Shinobi</h2>
-          <p style={styles.heroDesc}>
-            Administra tus misiones ninja conectado en vivo con Vercel, Render y MongoDB Atlas.
-          </p>
-        </section>
-
-        {/* Tarjetas de Estadísticas Ninja */}
-        <section style={styles.statsRow}>
-          <div style={styles.statBox}>
-            <span style={styles.statIcon}>⚡</span>
-            <div>
-              <p style={styles.statLabel}>RANGO ACTUAL</p>
-              <h3 style={styles.statVal}>Hokage Cloud</h3>
-            </div>
+          <div
+            style={{
+              ...styles.statusTag,
+              color: isOnline ? '#00f5d4' : '#ff4d6d',
+              borderColor: isOnline ? '#00f5d4' : '#ff4d6d',
+            }}
+          >
+            [{isOnline ? 'ONLINE' : 'SYNC'}] {status}
           </div>
-          <div style={styles.statBox}>
-            <span style={styles.statIcon}>📜</span>
-            <div>
-              <p style={styles.statLabel}>MISIONES ACTIVAS</p>
-              <h3 style={styles.statVal}>{misiones.length} Pergaminos</h3>
-            </div>
-          </div>
-          <div style={styles.statBox}>
-            <span style={styles.statIcon}>👁️</span>
-            <div>
-              <p style={styles.statLabel}>BASE DE DATOS</p>
-              <h3 style={styles.statVal}>Atlas Activo</h3>
-            </div>
-          </div>
-        </section>
+        </header>
 
-        {/* Formulario + Pergaminos */}
-        <div style={styles.mainGrid}>
-          {/* Formulario de Nueva Misión */}
-          <form onSubmit={agregarMision} style={styles.panel}>
-            <h3 style={styles.panelTitle}>✍️ Asignar Nueva Misión</h3>
-            <label style={styles.label}>Descripción del Pergamino</label>
+        {/* Main Content */}
+        <main style={styles.main}>
+          <div style={styles.headerBlock}>
+            <p style={styles.subPrompt}>&gt; SYSTEM_ARCHITECTURE // FULLSTACK_V2</p>
+            <h1 style={styles.mainTitle}>NEXUS CLOUD TERMINAL</h1>
+          </div>
+
+          {/* Input Console */}
+          <form onSubmit={handleAddLog} style={styles.consoleForm}>
+            <span style={styles.promptSymbol}>$</span>
             <input
               type="text"
-              placeholder="Ej. Dominar el Rasengan en React..."
-              value={nuevaMision}
-              onChange={(e) => setNuevaMision(e.target.value)}
-              style={styles.input}
+              placeholder="Escribe un comando o tarea para registrar..."
+              value={command}
+              onChange={(e) => setCommand(e.target.value)}
+              style={styles.consoleInput}
             />
-
-            <label style={styles.label}>Nivel de Peligro</label>
-            <select
-              value={rango}
-              onChange={(e) => setRango(e.target.value)}
-              style={styles.select}
-            >
-              <option value="Rango D">Rango D (Básico)</option>
-              <option value="Rango C">Rango C (Intermedio)</option>
-              <option value="Rango B">Rango B (Avanzado)</option>
-              <option value="Rango A">Rango A (Elite)</option>
-              <option value="Rango S">Rango S (Nivel Hokage)</option>
-            </select>
-
-            <button type="submit" style={styles.btnNinja}>
-              🔥 Invocar Misión
+            <button type="submit" style={styles.execBtn}>
+              EJECUTAR
             </button>
           </form>
 
-          {/* Lista de Pergaminos */}
-          <div style={styles.panel}>
-            <h3 style={styles.panelTitle}>📜 Pergaminos Registrados</h3>
-            <div style={styles.missionList}>
-              {misiones.map((m) => (
-                <div
-                  key={m.id}
-                  style={{
-                    ...styles.missionCard,
-                    opacity: m.completada ? 0.65 : 1,
-                    borderLeft: `4px solid ${badgeColor(m.rango)}`,
-                  }}
-                >
-                  <div
-                    onClick={() => toggleMision(m.id)}
-                    style={{ cursor: 'pointer', flex: 1 }}
-                  >
-                    <div style={styles.missionTop}>
-                      <span
-                        style={{
-                          ...styles.rankTag,
-                          backgroundColor: badgeColor(m.rango),
-                        }}
-                      >
-                        {m.rango}
-                      </span>
-                      <span style={styles.villageTag}>🍃 {m.aldea}</span>
-                    </div>
-                    <h4
-                      style={{
-                        ...styles.missionTitle,
-                        textDecoration: m.completada ? 'line-through' : 'none',
-                      }}
-                    >
-                      {m.completada ? '✅ ' : '⏳ '}
-                      {m.titulo}
-                    </h4>
-                  </div>
-
-                  <button
-                    onClick={() => eliminarMision(m.id)}
-                    style={styles.deleteBtn}
-                    title="Eliminar pergamino"
-                  >
-                    ✖
-                  </button>
-                </div>
-              ))}
-            </div>
+          {/* Nodes List */}
+          <div style={styles.listHeader}>
+            <span>NODOS REGISTRADOS [{logs.length}]</span>
+            <span>CLICK PARA ALTERNAR ESTADO</span>
           </div>
-        </div>
-      </main>
+
+          <div style={styles.nodesGrid}>
+            {logs.map((item) => (
+              <div
+                key={item.id}
+                style={{
+                  ...styles.nodeCard,
+                  borderColor: item.active ? '#00f5d4' : '#7b2cbf',
+                  boxShadow: item.active
+                    ? '0 0 15px rgba(0, 245, 212, 0.12)'
+                    : '0 0 15px rgba(123, 44, 191, 0.15)',
+                }}
+              >
+                <div onClick={() => toggleLog(item.id)} style={styles.nodeBody}>
+                  <span
+                    style={{
+                      ...styles.codeBadge,
+                      color: item.active ? '#00f5d4' : '#c77dff',
+                    }}
+                  >
+                    [{item.code}]
+                  </span>
+                  <span
+                    style={{
+                      ...styles.nodeText,
+                      textDecoration: item.active ? 'line-through' : 'none',
+                      opacity: item.active ? 0.6 : 1,
+                    }}
+                  >
+                    {item.text}
+                  </span>
+                </div>
+                <button onClick={() => deleteLog(item.id)} style={styles.delBtn}>
+                  [DEL]
+                </button>
+              </div>
+            ))}
+          </div>
+        </main>
+      </div>
     </div>
   );
 }
 
 const styles = {
-  page: {
+  wrapper: {
     minHeight: '100vh',
-    background: 'radial-gradient(circle at top, #1f1209 0%, #0b0b0f 65%)',
-    color: '#f4f4f5',
+    backgroundColor: '#050811',
+    backgroundImage:
+      'radial-gradient(circle at 15% 20%, rgba(123, 44, 191, 0.18), transparent 35%), radial-gradient(circle at 85% 80%, rgba(0, 245, 212, 0.14), transparent 35%)',
+    padding: '24px 16px',
   },
-  navbar: {
+  gridOverlay: {
+    maxWidth: '880px',
+    margin: '0 auto',
+    border: '1px solid #1e293b',
+    borderRadius: '12px',
+    backgroundColor: 'rgba(10, 15, 29, 0.9)',
+    overflow: 'hidden',
+    boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.75)',
+  },
+  topBar: {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: '16px 32px',
-    backgroundColor: '#121218',
-    borderBottom: '2px solid #f97316',
+    padding: '14px 20px',
+    backgroundColor: '#0f172a',
+    borderBottom: '1px solid #1e293b',
     flexWrap: 'wrap',
-    gap: '12px',
+    gap: '10px',
   },
-  brand: { display: 'flex', alignItems: 'center', gap: '12px' },
-  uzumakiIcon: {
-    fontSize: '1.8rem',
-    backgroundColor: '#f97316',
-    width: '44px',
-    height: '44px',
-    borderRadius: '12px',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    boxShadow: '0 0 15px rgba(249, 115, 22, 0.5)',
-  },
-  logoTitle: { fontSize: '1.25rem', fontWeight: '800', letterSpacing: '0.06em', color: '#fff' },
-  logoSub: { fontSize: '0.7rem', color: '#fb923c', letterSpacing: '0.12em', fontWeight: '600' },
-  chakraBadge: {
-    padding: '8px 16px',
-    borderRadius: '999px',
+  dots: { display: 'flex', alignItems: 'center', gap: '8px' },
+  dot: { width: '12px', height: '12px', borderRadius: '50%', display: 'inline-block' },
+  termTitle: { marginLeft: '8px', fontSize: '0.85rem', color: '#94a3b8' },
+  statusTag: {
+    fontSize: '0.78rem',
+    padding: '4px 10px',
     border: '1px solid',
-    fontSize: '0.85rem',
-    fontWeight: '600',
+    borderRadius: '4px',
+    letterSpacing: '0.05em',
   },
-  container: { maxWidth: '1020px', margin: '0 auto', padding: '36px 20px' },
-  hero: {
-    textAlign: 'center',
-    marginBottom: '32px',
-    padding: '28px',
-    borderRadius: '16px',
-    background: 'linear-gradient(135deg, rgba(249,115,22,0.12), rgba(220,38,38,0.08))',
-    border: '1px solid rgba(249, 115, 22, 0.3)',
-  },
-  clanTag: {
-    fontSize: '0.75rem',
-    fontWeight: '700',
-    color: '#fb923c',
-    letterSpacing: '0.12em',
-  },
-  heroHeading: {
-    fontSize: '2.2rem',
+  main: { padding: '32px 24px' },
+  headerBlock: { marginBottom: '28px' },
+  subPrompt: { color: '#00f5d4', fontSize: '0.82rem', marginBottom: '6px' },
+  mainTitle: {
+    fontSize: '2rem',
     fontWeight: '800',
-    margin: '8px 0',
-    color: '#ffffff',
+    letterSpacing: '0.08em',
+    background: 'linear-gradient(90deg, #00f5d4, #c77dff)',
+    WebkitBackgroundClip: 'text',
+    WebkitTextFillColor: 'transparent',
   },
-  heroDesc: { color: '#a1a1aa', fontSize: '0.98rem' },
-  statsRow: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-    gap: '16px',
-    marginBottom: '28px',
-  },
-  statBox: {
+  consoleForm: {
     display: 'flex',
     alignItems: 'center',
-    gap: '14px',
-    backgroundColor: '#14141c',
-    border: '1px solid #27272a',
-    borderRadius: '12px',
-    padding: '18px',
+    backgroundColor: '#050811',
+    border: '1px solid #334155',
+    borderRadius: '8px',
+    padding: '6px 6px 6px 14px',
+    marginBottom: '28px',
+    gap: '10px',
   },
-  statIcon: { fontSize: '1.8rem' },
-  statLabel: { fontSize: '0.72rem', color: '#a1a1aa', letterSpacing: '0.08em' },
-  statVal: { fontSize: '1.15rem', color: '#f97316', fontWeight: '700' },
-  mainGrid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))',
-    gap: '24px',
+  promptSymbol: { color: '#00f5d4', fontWeight: 'bold', fontSize: '1.1rem' },
+  consoleInput: {
+    flex: 1,
+    backgroundColor: 'transparent',
+    border: 'none',
+    color: '#f8fafc',
+    fontSize: '0.95rem',
+    outline: 'none',
+    fontFamily: 'inherit',
   },
-  panel: {
-    backgroundColor: '#14141c',
-    border: '1px solid #27272a',
-    borderRadius: '14px',
-    padding: '24px',
+  execBtn: {
+    backgroundColor: '#00f5d4',
+    color: '#050811',
+    border: 'none',
+    borderRadius: '6px',
+    padding: '10px 18px',
+    fontWeight: '800',
+    cursor: 'pointer',
+    fontFamily: 'inherit',
+    fontSize: '0.85rem',
   },
-  panelTitle: {
-    fontSize: '1.15rem',
-    marginBottom: '18px',
-    color: '#fb923c',
-    borderBottom: '1px solid #27272a',
-Usa el código con precaución.
-paddingBottom: '10px',
-},
-label: { display: 'block', fontSize: '0.82rem', color: '#a1a1aa', marginBottom: '6px' },
-input: {
-width: '100%',
-padding: '12px',
-marginBottom: '16px',
-borderRadius: '8px',
-border: '1px solid #3f3f46',
-backgroundColor: '#09090b',
-color: '#fff',
-fontSize: '0.95rem',
-},
-select: {
-width: '100%',
-padding: '12px',
-marginBottom: '18px',
-borderRadius: '8px',
-border: '1px solid #3f3f46',
-backgroundColor: '#09090b',
-color: '#fff',
-fontSize: '0.95rem',
-},
-btnNinja: {
-width: '100%',
-padding: '13px',
-borderRadius: '8px',
-border: 'none',
-background: 'linear-gradient(90deg, #ea580c, #dc2626)',
-color: '#fff',
-fontWeight: '700',
-fontSize: '1rem',
-cursor: 'pointer',
-boxShadow: '0 4px 14px rgba(234, 88, 12, 0.4)',
-},
-missionList: { display: 'flex', flexDirection: 'column', gap: '12px' },
-missionCard: {
-display: 'flex',
-justifyContent: 'space-between',
-alignItems: 'center',
-backgroundColor: '#09090b',
-border: '1px solid #27272a',
-borderRadius: '10px',
-padding: '14px',
-},
-missionTop: { display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' },
-rankTag: {
-fontSize: '0.7rem',
-fontWeight: '800',
-color: '#fff',
-padding: '2px 8px',
-borderRadius: '4px',
-},
-villageTag: { fontSize: '0.75rem', color: '#a1a1aa' },
-missionTitle: { fontSize: '0.98rem', color: '#f4f4f5' },
-deleteBtn: {
-background: 'none',
-border: 'none',
-color: '#71717a',
-cursor: 'pointer',
-fontSize: '1rem',
-padding: '6px',
-},
+  listHeader: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    fontSize: '0.75rem',
+    color: '#64748b',
+    marginBottom: '12px',
+    letterSpacing: '0.05em',
+  },
+  nodesGrid: { display: 'flex', flexDirection: 'column', gap: '12px' },
+  nodeCard: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: '14px 16px',
+    backgroundColor: '#090e1a',
+    border: '1px solid',
+    borderRadius: '8px',
+  },
+  nodeBody: { display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer', flex: 1 },
+  codeBadge: { fontWeight: '700', fontSize: '0.85rem' },
+  nodeText: { fontSize: '0.95rem', color: '#e2e8f0' },
+  delBtn: {
+    background: 'none',
+    border: 'none',
+    color: '#ff4d6d',
+    cursor: 'pointer',
+    fontFamily: 'inherit',
+    fontSize: '0.8rem',
+  },
 };
+
 export default App;
