@@ -1,248 +1,316 @@
 import { useEffect, useState } from 'react';
 
 function App() {
-  const [status, setStatus] = useState('INITIALIZING_LINK...');
-  const [isOnline, setIsOnline] = useState(null);
-  const [logs, setLogs] = useState([
-    { id: 1, code: 'SYS-01', text: 'Vercel Edge Network desplegado', active: true },
-    { id: 2, code: 'API-02', text: 'Render Node Server en línea', active: true },
-    { id: 3, code: 'DB-03', text: 'MongoDB Atlas Cluster0 vinculado', active: true },
+  const [serverMsg, setServerMsg] = useState('Conectando con el servidor...');
+  const [connected, setConnected] = useState(null);
+  const [items, setItems] = useState([
+    { id: 1, title: 'Frontend desplegado en Vercel', category: 'Hosting', done: true },
+    { id: 2, title: 'Backend activo en Render', category: 'API Node', done: true },
+    { id: 3, title: 'Cluster0 conectado en Atlas', category: 'MongoDB', done: true },
   ]);
-  const [command, setCommand] = useState('');
+  const [text, setText] = useState('');
+  const [category, setCategory] = useState('Feature');
 
   useEffect(() => {
     const apiUrl = import.meta.env.VITE_API_URL;
     fetch(`${apiUrl}/`)
       .then((res) => res.json())
       .then((data) => {
-        setStatus(data.mensaje.toUpperCase());
-        setIsOnline(true);
+        setServerMsg(data.mensaje);
+        setConnected(true);
       })
       .catch(() => {
-        setStatus('CONNECTION_TIMEOUT // WAKING_SERVER');
-        setIsOnline(false);
+        setServerMsg('Servidor en reposo (Render despertando...)');
+        setConnected(false);
       });
   }, []);
 
-  const handleAddLog = (e) => {
+  const addItem = (e) => {
     e.preventDefault();
-    if (!command.trim()) return;
-    const nextNum = String(logs.length + 1).padStart(2, '0');
-    setLogs([
-      { id: Date.now(), code: `CMD-${nextNum}`, text: command, active: false },
-      ...logs,
-    ]);
-    setCommand('');
+    if (!text.trim()) return;
+    setItems([{ id: Date.now(), title: text, category, done: false }, ...items]);
+    setText('');
   };
 
-  const toggleLog = (id) => {
-    setLogs(logs.map((item) => (item.id === id ? { ...item, active: !item.active } : item)));
+  const toggleItem = (id) => {
+    setItems(items.map((it) => (it.id === id ? { ...it, done: !it.done } : it)));
   };
 
-  const deleteLog = (id) => {
-    setLogs(logs.filter((item) => item.id !== id));
+  const removeItem = (id) => {
+    setItems(items.filter((it) => it.id !== id));
   };
+
+  const completedCount = items.filter((i) => i.done).length;
+  const progress = items.length ? Math.round((completedCount / items.length) * 100) : 0;
 
   return (
-    <div style={styles.wrapper}>
-      <div style={styles.gridOverlay}>
-        {/* Top Terminal Bar */}
-        <header style={styles.topBar}>
-          <div style={styles.dots}>
-            <span style={{ ...styles.dot, backgroundColor: '#ff5f56' }}></span>
-            <span style={{ ...styles.dot, backgroundColor: '#ffbd2e' }}></span>
-            <span style={{ ...styles.dot, backgroundColor: '#27c93f' }}></span>
-            <span style={styles.termTitle}>root@cloud-core:~#</span>
+    <div style={styles.container}>
+      {/* Círculos decorativos de fondo */}
+      <div style={styles.orbOne}></div>
+      <div style={styles.orbTwo}></div>
+
+      <div style={styles.glassWrapper}>
+        {/* Header */}
+        <header style={styles.header}>
+          <div>
+            <span style={styles.kicker}>AURA CLOUD WORKSPACE</span>
+            <h1 style={styles.title}>Mi Proyecto en la Nube</h1>
           </div>
           <div
             style={{
-              ...styles.statusTag,
-              color: isOnline ? '#00f5d4' : '#ff4d6d',
-              borderColor: isOnline ? '#00f5d4' : '#ff4d6d',
+              ...styles.statusPill,
+              backgroundColor: connected ? 'rgba(52, 211, 153, 0.2)' : 'rgba(248, 113, 113, 0.2)',
+              borderColor: connected ? 'rgba(52, 211, 153, 0.5)' : 'rgba(248, 113, 113, 0.5)',
+              color: connected ? '#6ee7b7' : '#fca5a5',
             }}
           >
-            [{isOnline ? 'ONLINE' : 'SYNC'}] {status}
+            ● {serverMsg}
           </div>
         </header>
 
-        {/* Main Content */}
-        <main style={styles.main}>
-          <div style={styles.headerBlock}>
-            <p style={styles.subPrompt}>&gt; SYSTEM_ARCHITECTURE // FULLSTACK_V2</p>
-            <h1 style={styles.mainTitle}>NEXUS CLOUD TERMINAL</h1>
+        {/* Barra de Progreso */}
+        <div style={styles.progressCard}>
+          <div style={styles.progressHeader}>
+            <span>Progreso del Despliegue</span>
+            <strong>{progress}% completado ({completedCount}/{items.length})</strong>
           </div>
-
-          {/* Input Console */}
-          <form onSubmit={handleAddLog} style={styles.consoleForm}>
-            <span style={styles.promptSymbol}>$</span>
-            <input
-              type="text"
-              placeholder="Escribe un comando o tarea para registrar..."
-              value={command}
-              onChange={(e) => setCommand(e.target.value)}
-              style={styles.consoleInput}
-            />
-            <button type="submit" style={styles.execBtn}>
-              EJECUTAR
-            </button>
-          </form>
-
-          {/* Nodes List */}
-          <div style={styles.listHeader}>
-            <span>NODOS REGISTRADOS [{logs.length}]</span>
-            <span>CLICK PARA ALTERNAR ESTADO</span>
+          <div style={styles.progressTrack}>
+            <div style={{ ...styles.progressFill, width: `${progress}%` }}></div>
           </div>
+        </div>
 
-          <div style={styles.nodesGrid}>
-            {logs.map((item) => (
-              <div
-                key={item.id}
-                style={{
-                  ...styles.nodeCard,
-                  borderColor: item.active ? '#00f5d4' : '#7b2cbf',
-                  boxShadow: item.active
-                    ? '0 0 15px rgba(0, 245, 212, 0.12)'
-                    : '0 0 15px rgba(123, 44, 191, 0.15)',
-                }}
-              >
-                <div onClick={() => toggleLog(item.id)} style={styles.nodeBody}>
-                  <span
-                    style={{
-                      ...styles.codeBadge,
-                      color: item.active ? '#00f5d4' : '#c77dff',
-                    }}
-                  >
-                    [{item.code}]
-                  </span>
-                  <span
-                    style={{
-                      ...styles.nodeText,
-                      textDecoration: item.active ? 'line-through' : 'none',
-                      opacity: item.active ? 0.6 : 1,
-                    }}
-                  >
-                    {item.text}
-                  </span>
+        {/* Formulario Glass */}
+        <form onSubmit={addItem} style={styles.form}>
+          <input
+            type="text"
+            placeholder="Añadir nueva meta o módulo..."
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            style={styles.input}
+          />
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            style={styles.select}
+          >
+            <option value="Feature" style={styles.opt}>Feature</option>
+            <option value="API" style={styles.opt}>API</option>
+            <option value="Diseño" style={styles.opt}>Diseño</option>
+            <option value="Database" style={styles.opt}>Database</option>
+          </select>
+          <button type="submit" style={styles.addBtn}>
+            + Añadir
+          </button>
+        </form>
+
+        {/* Lista de Tarjetas */}
+        <div style={styles.list}>
+          {items.map((item) => (
+            <div
+              key={item.id}
+              style={{
+                ...styles.card,
+                opacity: item.done ? 0.7 : 1,
+              }}
+            >
+              <div onClick={() => toggleItem(item.id)} style={styles.cardLeft}>
+                <div
+                  style={{
+                    ...styles.checkbox,
+                    backgroundColor: item.done ? '#34d399' : 'transparent',
+                    borderColor: item.done ? '#34d399' : 'rgba(255,255,255,0.4)',
+                  }}
+                >
+                  {item.done && '✓'}
                 </div>
-                <button onClick={() => deleteLog(item.id)} style={styles.delBtn}>
-                  [DEL]
-                </button>
+                <div>
+                  <span style={styles.catBadge}>{item.category}</span>
+                  <p
+                    style={{
+                      ...styles.cardTitle,
+                      textDecoration: item.done ? 'line-through' : 'none',
+                    }}
+                  >
+                    {item.title}
+                  </p>
+                </div>
               </div>
-            ))}
-          </div>
-        </main>
+              <button onClick={() => removeItem(item.id)} style={styles.delBtn}>
+                ✕
+              </button>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
 }
 
 const styles = {
-  wrapper: {
+  container: {
     minHeight: '100vh',
-    backgroundColor: '#050811',
-    backgroundImage:
-      'radial-gradient(circle at 15% 20%, rgba(123, 44, 191, 0.18), transparent 35%), radial-gradient(circle at 85% 80%, rgba(0, 245, 212, 0.14), transparent 35%)',
-    padding: '24px 16px',
-  },
-  gridOverlay: {
-    maxWidth: '880px',
-    margin: '0 auto',
-    border: '1px solid #1e293b',
-    borderRadius: '12px',
-    backgroundColor: 'rgba(10, 15, 29, 0.9)',
+    padding: '40px 16px',
+    position: 'relative',
     overflow: 'hidden',
-    boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.75)',
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'flex-start',
   },
-  topBar: {
+  orbOne: {
+    position: 'fixed',
+    top: '-80px',
+    left: '-80px',
+    width: '320px',
+    height: '320px',
+    borderRadius: '50%',
+    background: 'radial-gradient(circle, rgba(236,72,153,0.45), transparent 70%)',
+    pointerEvents: 'none',
+  },
+  orbTwo: {
+    position: 'fixed',
+    bottom: '-100px',
+    right: '-80px',
+    width: '380px',
+    height: '380px',
+    borderRadius: '50%',
+    background: 'radial-gradient(circle, rgba(56,189,248,0.4), transparent 70%)',
+    pointerEvents: 'none',
+  },
+  glassWrapper: {
+    width: '100%',
+    maxWidth: '760px',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backdropFilter: 'blur(16px)',
+    WebkitBackdropFilter: 'blur(16px)',
+    border: '1px solid rgba(255, 255, 255, 0.18)',
+    borderRadius: '24px',
+    padding: '32px',
+    boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.45)',
+    zIndex: 1,
+  },
+  header: {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: '14px 20px',
-    backgroundColor: '#0f172a',
-    borderBottom: '1px solid #1e293b',
     flexWrap: 'wrap',
-    gap: '10px',
-  },
-  dots: { display: 'flex', alignItems: 'center', gap: '8px' },
-  dot: { width: '12px', height: '12px', borderRadius: '50%', display: 'inline-block' },
-  termTitle: { marginLeft: '8px', fontSize: '0.85rem', color: '#94a3b8' },
-  statusTag: {
-    fontSize: '0.78rem',
-    padding: '4px 10px',
-    border: '1px solid',
-    borderRadius: '4px',
-    letterSpacing: '0.05em',
-  },
-  main: { padding: '32px 24px' },
-  headerBlock: { marginBottom: '28px' },
-  subPrompt: { color: '#00f5d4', fontSize: '0.82rem', marginBottom: '6px' },
-  mainTitle: {
-    fontSize: '2rem',
-    fontWeight: '800',
-    letterSpacing: '0.08em',
-    background: 'linear-gradient(90deg, #00f5d4, #c77dff)',
-    WebkitBackgroundClip: 'text',
-    WebkitTextFillColor: 'transparent',
-  },
-  consoleForm: {
-    display: 'flex',
-    alignItems: 'center',
-    backgroundColor: '#050811',
-    border: '1px solid #334155',
-    borderRadius: '8px',
-    padding: '6px 6px 6px 14px',
+    gap: '16px',
     marginBottom: '28px',
-    gap: '10px',
   },
-  promptSymbol: { color: '#00f5d4', fontWeight: 'bold', fontSize: '1.1rem' },
-  consoleInput: {
+  kicker: {
+    fontSize: '0.75rem',
+    letterSpacing: '0.14em',
+    color: '#a5b4fc',
+    fontWeight: '700',
+  },
+  title: { fontSize: '1.9rem', fontWeight: '800', marginTop: '4px' },
+  statusPill: {
+    padding: '8px 14px',
+    borderRadius: '999px',
+    border: '1px solid',
+    fontSize: '0.82rem',
+    fontWeight: '600',
+  },
+  progressCard: {
+    backgroundColor: 'rgba(15, 23, 42, 0.4)',
+    borderRadius: '14px',
+    padding: '16px 20px',
+    marginBottom: '24px',
+    border: '1px solid rgba(255,255,255,0.1)',
+  },
+  progressHeader: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    fontSize: '0.88rem',
+    marginBottom: '10px',
+    color: '#e0e7ff',
+  },
+  progressTrack: {
+    height: '8px',
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    borderRadius: '999px',
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    background: 'linear-gradient(90deg, #38bdf8, #ec4899)',
+    borderRadius: '999px',
+    transition: 'width 0.3s ease',
+  },
+  form: {
+    display: 'flex',
+    gap: '10px',
+    marginBottom: '24px',
+    flexWrap: 'wrap',
+  },
+  input: {
     flex: 1,
-    backgroundColor: 'transparent',
-    border: 'none',
-    color: '#f8fafc',
+    minWidth: '200px',
+    padding: '12px 16px',
+    borderRadius: '12px',
+    border: '1px solid rgba(255,255,255,0.2)',
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    color: '#fff',
     fontSize: '0.95rem',
     outline: 'none',
-    fontFamily: 'inherit',
   },
-  execBtn: {
-    backgroundColor: '#00f5d4',
-    color: '#050811',
+  select: {
+    padding: '12px 14px',
+    borderRadius: '12px',
+    border: '1px solid rgba(255,255,255,0.2)',
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    color: '#fff',
+    fontSize: '0.9rem',
+    outline: 'none',
+  },
+  opt: { backgroundColor: '#1e1b4b', color: '#fff' },
+  addBtn: {
+    padding: '12px 22px',
+    borderRadius: '12px',
     border: 'none',
-    borderRadius: '6px',
-    padding: '10px 18px',
-    fontWeight: '800',
+    background: 'linear-gradient(90deg, #ec4899, #8b5cf6)',
+    color: '#fff',
+    fontWeight: '700',
     cursor: 'pointer',
-    fontFamily: 'inherit',
-    fontSize: '0.85rem',
+    fontSize: '0.95rem',
   },
-  listHeader: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    fontSize: '0.75rem',
-    color: '#64748b',
-    marginBottom: '12px',
-    letterSpacing: '0.05em',
-  },
-  nodesGrid: { display: 'flex', flexDirection: 'column', gap: '12px' },
-  nodeCard: {
+  list: { display: 'flex', flexDirection: 'column', gap: '12px' },
+  card: {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: '14px 16px',
-    backgroundColor: '#090e1a',
-    border: '1px solid',
-    borderRadius: '8px',
+    padding: '14px 18px',
+    borderRadius: '14px',
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    border: '1px solid rgba(255, 255, 255, 0.12)',
   },
-  nodeBody: { display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer', flex: 1 },
-  codeBadge: { fontWeight: '700', fontSize: '0.85rem' },
-  nodeText: { fontSize: '0.95rem', color: '#e2e8f0' },
+  cardLeft: { display: 'flex', alignItems: 'center', gap: '14px', cursor: 'pointer', flex: 1 },
+  checkbox: {
+    width: '22px',
+    height: '22px',
+    borderRadius: '6px',
+    border: '2px solid',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    fontSize: '0.8rem',
+    fontWeight: 'bold',
+    color: '#0f172a',
+  },
+  catBadge: {
+    fontSize: '0.7rem',
+    textTransform: 'uppercase',
+    letterSpacing: '0.08em',
+    color: '#f472b6',
+    fontWeight: '700',
+  },
+  cardTitle: { fontSize: '0.98rem', marginTop: '2px' },
   delBtn: {
     background: 'none',
     border: 'none',
-    color: '#ff4d6d',
+    color: 'rgba(255,255,255,0.5)',
     cursor: 'pointer',
-    fontFamily: 'inherit',
-    fontSize: '0.8rem',
+    fontSize: '1rem',
+    padding: '4px 8px',
   },
 };
 
